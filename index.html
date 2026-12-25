@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE LAST RIFT — Chapter 1: Dead City</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05090d;color:#e8f0f2}
+canvas{display:block}
+#screen{position:fixed;inset:0;pointer-events:none}
+.panel{pointer-events:auto;background:linear-gradient(145deg,rgba(10,19,25,.96),rgba(5,10,15,.94));border:1px solid #41616a;border-radius:8px;box-shadow:0 18px 70px #000b;padding:26px;max-width:560px}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,560px)}
+h1{font-size:clamp(32px,6vw,58px);letter-spacing:.14em;margin:0;color:#e9f2ef;text-shadow:0 0 22px #5bc5c455}
+h2{letter-spacing:.12em;color:#9bd1d0;margin:0 0 12px}
+.kicker{font-size:11px;letter-spacing:.25em;color:#80b7b5;text-transform:uppercase;margin-bottom:12px}
+p{line-height:1.55;color:#b7c7c9}
+button{background:#17333a;color:#eaf7f5;border:1px solid #5c9695;padding:12px 18px;border-radius:4px;font-weight:700;letter-spacing:.08em;cursor:pointer;margin:6px 6px 0 0}
+button:hover{background:#28545a}button.secondary{background:#111c22;border-color:#40535b}
+#menu,#pause,#ending,#help{display:block}
+.hidden{display:none!important}
+#hud{position:absolute;inset:0;display:none}
+#topline{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 8px #000}
+#chapter{font-size:11px;letter-spacing:.2em;color:#8ab6b7}
+#objective{margin-top:6px;font-size:14px;max-width:390px;color:#e2eeee}
+#stats{display:flex;gap:14px;font-size:12px;letter-spacing:.08em}
+.stat{background:#071116c9;border:1px solid #41616a;padding:9px 12px;min-width:100px}
+.bar{height:5px;background:#23343a;margin-top:6px}.fill{height:100%;background:#82c5bd;width:100%}
+#crosshair{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#d9efea;box-shadow:0 0 5px #8de8dc}
+#crosshair:before{width:2px;height:14px;left:6px}#crosshair:after{height:2px;width:14px;top:6px}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:13px;letter-spacing:.08em;color:#d9e9e6;text-shadow:0 2px 5px #000;text-align:center}
+#bottom{position:absolute;bottom:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:end}
+#inventory{font-size:12px;line-height:1.7;background:#071116bd;padding:10px 14px;border-left:2px solid #609995}
+#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);font-size:13px;letter-spacing:.08em;background:#071116e8;border:1px solid #4e7778;padding:10px 16px;opacity:0;transition:opacity .2s}
+#bossbar{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);width:min(420px,70vw);display:none;text-align:center;font-size:11px;letter-spacing:.2em;color:#d8b5a8}
+#bossbar .bar{height:8px;border:1px solid #815b55;background:#241719}
+#bossfill{height:100%;background:#b65d4d;width:100%}
+#damage{position:absolute;inset:0;background:radial-gradient(transparent 40%,#9d1d1d88);opacity:0;pointer-events:none}
+#help{position:absolute;right:18px;bottom:18px;width:240px;padding:12px;font-size:11px;color:#9fb4b7;background:#061016d9;border:1px solid #30474e}
+#pause,#ending{display:none}
+.small{font-size:11px;color:#789397;letter-spacing:.08em}
+
+@media (pointer:coarse), (max-width:900px){
+  #help{display:none}
+  #topline{top:10px;left:10px;right:10px}
+  #stats{gap:6px}.stat{min-width:78px;padding:7px 8px;font-size:10px}
+  #objective{font-size:12px;max-width:55vw}
+  #bottom{left:10px;right:10px;bottom:10px}
+  #inventory{font-size:10px;padding:7px 9px}
+  #mobileControls{display:block}
+  #prompt{top:54%;font-size:12px;width:90%;text-align:center}
+  .panel{padding:20px}
+}
+#mobileControls{display:none;position:absolute;inset:0;pointer-events:none;touch-action:none}
+#lookArea{position:absolute;right:0;top:18%;width:58%;height:58%;pointer-events:auto;touch-action:none}
+#joyBase{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border:2px solid #a8d5d055;border-radius:50%;background:#07111666;pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#8ccac477;border:2px solid #bde9dfaa}
+.mbtn{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #a0d2c988;background:#08191dcc;color:#e9f7f2;border-radius:50%;width:58px;height:58px;padding:0;font-size:10px;letter-spacing:.03em}
+#fireBtn{right:22px;bottom:35px;width:76px;height:76px;background:#51251fdd;border-color:#d18b77}
+#useBtn{right:105px;bottom:112px}
+#flashBtn{right:28px;bottom:128px}
+#sprintBtn{left:155px;bottom:34px}
+#medBtn{right:104px;bottom:35px}
+#mobileHint{position:absolute;left:50%;bottom:160px;transform:translateX(-50%);font-size:10px;color:#b8d3ce;background:#071116aa;padding:5px 8px;border-radius:4px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="screen">
+  <div id="menu" class="center panel">
+    <div class="kicker">A survival horror experience • 2097</div>
+    <h1>THE LAST RIFT</h1>
+    <h2>CHAPTER 01 / DEAD CITY</h2>
+    <p>Twenty-three days after the Meridian experiment tore open the sky, the city is still answering the signal. Alex Cross has one lead: an emergency transmission from the underground research station.</p>
+    <button id="start">ENTER THE DEAD CITY</button>
+    <button id="continue" class="secondary">CONTINUE</button>
+    <div class="small" style="margin-top:16px">WASD MOVE · MOUSE LOOK · E INTERACT · CLICK FIRE · SHIFT SPRINT · F FLASHLIGHT · ESC PAUSE</div>
+    <p class="small">Optimized low-poly 3D prototype. Headphones recommended. Browser audio begins after starting.</p>
+  </div>
+  <div id="pause" class="center panel">
+    <div class="kicker">Session suspended</div><h2>PAUSED</h2><p>The city can wait. The things below it are less patient.</p>
+    <button id="resume">RESUME</button><button id="save" class="secondary">SAVE CHECKPOINT</button><button id="quit" class="secondary">MAIN MENU</button>
+  </div>
+  <div id="ending" class="center panel">
+    <div class="kicker">Chapter complete</div><h1 style="font-size:38px">THE SIGNAL</h1><h2>CHAPTER 01 / DEAD CITY</h2>
+    <p>The relay goes dark. For one impossible second, every window in the buried station reflects a different sky. Then the radio crackles.</p>
+    <p><i>“Cross… if you can hear this, do not let them open the second gate.”</i></p>
+    <p class="small">END OF CHAPTER 1 — THE LAST RIFT CONTINUES</p>
+    <button id="restart">REPLAY CHAPTER</button>
+  </div>
+  <div id="hud">
+    <div id="topline"><div><div id="chapter">THE LAST RIFT / 2097</div><div id="objective">Find a way into the underground station.</div></div>
+      <div id="stats"><div class="stat">VITALS <span id="hptext">100</span><div class="bar"><div id="hpfill" class="fill"></div></div></div><div class="stat">STAMINA <span id="sttext">100</span><div class="bar"><div id="stfill" class="fill"></div></div></div></div>
+    </div>
+    <div id="crosshair"></div><div id="prompt"></div><div id="toast"></div>
+    <div id="bottom"><div id="inventory">FIELD KIT<br>Scrap: <b id="scrap">0</b> · Cells: <b id="cells">12</b> · Medkits: <b id="meds">0</b><br>Relay fuses: <b id="fuses">0/3</b></div><div class="small">ALEX CROSS / SECURITY DIVISION</div></div>
+    <div id="bossbar">THE WARDEN<div class="bar"><div id="bossfill"></div></div></div>
+    <div id="help">E  INTERACT / PICK UP<br>LEFT CLICK  PULSE SHOT<br>F  FLASHLIGHT<br>1  USE MEDKIT<br>ESC  PAUSE</div>
+  </div>
+  <div id="mobileControls">
+    <div id="lookArea" aria-label="Touch and drag to look"></div>
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <button class="mbtn" id="fireBtn">FIRE</button>
+    <button class="mbtn" id="useBtn">USE</button>
+    <button class="mbtn" id="flashBtn">LIGHT</button>
+    <button class="mbtn" id="sprintBtn">RUN</button>
+    <button class="mbtn" id="medBtn">MED</button><button class="mbtn" id="pauseBtn" style="right:12px;top:82px;width:44px;height:44px;border-radius:8px">Ⅱ</button>
+    <div id="mobileHint">Левый круг: движение · Правая часть: обзор</div>
+  </div>
+  <div id="damage"></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080f14); scene.fog=new THREE.FogExp2(0x0a151a,.025);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180); camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9ab8c3,0x15191a,1.25));
+const moon=new THREE.DirectionalLight(0x9ab4c4,1.4); moon.position.set(-20,35,10); moon.castShadow=true; moon.shadow.mapSize.set(1024,1024); scene.add(moon);
+const ambient=new THREE.AmbientLight(0x34444a,.35);scene.add(ambient);
+const mat=(c,rough=.9,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const concrete=mat(0x303a3c), dark=mat(0x131d20), metal=mat(0x536366,.65,.55), rust=mat(0x754a37), glass= new THREE.MeshStandardMaterial({color:0x294a52,roughness:.25,metalness:.5,emissive:0x102c31});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x202a2c));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const colliders=[];
+function box(x,y,z,sx,sy,sz,m,collide=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(collide)colliders.push({x,z,hx:sx/2,hz:sz/2,top:y+sy/2});return o}
+function cylinder(x,y,z,r,h,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,7),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function light(x,y,z,color,intensity,dist){const l=new THREE.PointLight(color,intensity,dist,2);l.position.set(x,y,z);scene.add(l);return l}
+function building(x,z,w,d,h,broken=false){box(x,h/2,z,w,h,d,concrete);for(let y=2;y<h-1;y+=3){for(let xx=x-w/2+1.4;xx<x+w/2-1;xx+=3){if(Math.random()>.22)box(xx,y,z-d/2-.04,1.05,1.35,.08,glass,false)}}if(broken){box(x+w*.25,h*.75,z, w*.25,1.5,d*1.25,rust);}}
+building(-17,-12,12,10,15,true);building(17,-17,10,12,19,true);building(-25,12,13,12,17);building(22,12,14,10,14,true);building(0,-32,22,8,22,true);
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*72,z=(Math.random()-.5)*68;if(Math.abs(x)<7&&z>-25&&z<7)continue;box(x,.6,z,1+Math.random()*2,1+Math.random()*2,1+Math.random()*2,i%3?concrete:rust);}
+for(let i=0;i<10;i++){let x=(Math.random()-.5)*55,z=(Math.random()-.5)*50;let p=cylinder(x,2,z,.08,4,metal);p.rotation.z=(Math.random()-.5)*.25;light(x,3.5,z,0x7fd6ca,.6,8)}
+// Road markings and wreckage
+for(let z=-40;z<30;z+=7)box(0,.015,z,.22,.02,3,mat(0x66706c),false);
+box(-5,.7,4,4,1.3,2,rust);box(-6,1.5,4,2,.4,2,metal,false);box(7,.5,-10,3,.9,1.8,dark);
+// Entrance plaza and stairwell
+box(0,.18,13,13,.35,10,dark);box(0,-1.2,17,8,2.5,5,metal);box(0,-2.5,19,6,2,5,dark);
+const stairGlow=light(0,1,14,0x45b8a8,2.4,18);
+box(-4,1,11,.35,2.5,.35,metal);box(4,1,11,.35,2.5,.35,metal);
+const sign=box(0,2,10,5,.65,.18,dark,false);const signLight=light(0,2,9.7,0x42a99f,1.6,8);
+// underground room, corridor and lab
+box(0,-3,29,22,.5,22,mat(0x151d20));box(-10,1,29,.5,8,22,concrete);box(10,1,29,.5,8,22,concrete);box(0,1,40,20,8,.5,concrete);
+for(let z=20;z<39;z+=5){box(-7,4,z,1,.12,1,metal,false);light(-7,3.5,z,0x4bafa4,1.3,9)}
+const gate=box(0,2.2,30,7,4.5,.35,metal);box(0,2.2,30,5.6,3.6,.2,dark,false);
+box(0,-2.6,49,30,.5,20,mat(0x10191c));box(-15,1,49,.5,8,20,concrete);box(15,1,49,.5,8,20,concrete);box(0,1,59,30,8,.5,concrete);
+for(let x=-12;x<=12;x+=6){box(x,3,48,.25,.2,7,metal,false);light(x,4,48,0x49b7ae,1.7,13)}
+// Generator props
+const generators=[];
+for(const [x,z] of [[-8,26],[8,26],[0,37]]){box(x,1.2,z,2,2.4,1.5,dark);cylinder(x,2.6,z,.48,.25,metal);let panel=box(x,2.65,z-.82,.72,.72,.16,mat(0x8c3d30),false);let glow=light(x,2.7,z,0x8c3d30,.6,6);generators.push({x,z,active:false,glow,mesh:panel});}
+const relay=box(0,1.5,55,3,3,1.5,metal);light(0,3,55,0x8b3d32,1,7);
+// Debris props
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*22,z=22+Math.random()*34;box(x,.25,z,.5+Math.random(),.5,.4+Math.random(),i%2?rust:metal,false)}
+// Pickups and interactables
+const pickups=[];
+function pickup(type,x,y,z,label){let m= type==='fuse'?mat(0x55d7c5,.35,.5):type==='med'?mat(0x69b77d):type==='cell'?mat(0x82a9df):mat(0xb18a5b);let mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),m);mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);let glow=light(x,y,z,type==='fuse'?0x55d7c5:0x9eaa88,.6,4);pickups.push({type,mesh,glow,label,taken:false});}
+pickup('scrap',-9,1,-3,'Scrap');pickup('cell',5,1,-7,'Pulse cells');pickup('med',-20,1,7,'Medkit');pickup('fuse',-7,1,24,'Relay fuse');pickup('fuse',7,1,34,'Relay fuse');pickup('fuse',10,1,51,'Relay fuse');pickup('cell',-11,1,46,'Pulse cells');pickup('scrap',11,1,19,'Scrap');
+// Notes
+const notes=[{x:-14,z:-7,text:'FIELD LOG 04: The breach reacts to electrical harmonics. Three relay nodes can stabilize the lower gate.'},{x:0,z:32,text:'RESEARCH NOTE: Do not approach the Warden while its dorsal core is shielded. The pulse emitter may disrupt it.'}];
+for(const n of notes){let m=box(n.x,.9,n.z,.45,.65,.12,mat(0x9dbea8),false);n.mesh=m;}
+// Player and controls
+const player={x:0,y:1.7,z:0,yaw:0,pitch:0,hp:100,stamina:100,cells:12,meds:0,scrap:0,fuses:0,flash:true,velY:0};
+camera.position.set(player.x,player.y,player.z);
+const flashlight=new THREE.SpotLight(0xd4f4e8,3.2,28,Math.PI/7,.35,1.4);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const keys={};let locked=false,started=false,paused=false,stage=0,toastTimer=0,damageCooldown=0;
+let audioCtx=null;
+function sound(freq=110,dur=.1,type='sine',vol=.04){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;toastTimer=2.4}
+function objective(t){$('objective').textContent=t}
+function updateHud(){$('hptext').textContent=Math.ceil(player.hp);$('hpfill').style.width=player.hp+'%';$('sttext').textContent=Math.ceil(player.stamina);$('stfill').style.width=player.stamina+'%';$('scrap').textContent=player.scrap;$('cells').textContent=player.cells;$('meds').textContent=player.meds;$('fuses').textContent=player.fuses+'/3'}
+function save(){let d={x:player.x,z:player.z,hp:player.hp,stamina:player.stamina,cells:player.cells,meds:player.meds,scrap:player.scrap,fuses:player.fuses,stage};localStorage.setItem('lastRiftSave',JSON.stringify(d));toast('CHECKPOINT SAVED');}
+function load(){let d;try{d=JSON.parse(localStorage.getItem('lastRiftSave'))}catch{}if(!d)return false;Object.assign(player,d);stage=d.stage||0;camera.position.set(player.x,player.y,player.z);updateHud();return true}
+$('continue').onclick=()=>{if(load()){begin()}else toast('NO CHECKPOINT FOUND')};
+$('start').onclick=()=>{reset();begin()};
+function reset(){Object.assign(player,{x:0,y:1.7,z:0,yaw:0,pitch:0,hp:100,stamina:100,cells:12,meds:0,scrap:0,fuses:0,flash:true});stage=0;for(let p of pickups){p.taken=false;p.mesh.visible=true;p.glow.visible=true}generators.forEach(g=>{g.active=false;g.glow.color.setHex(0x8c3d30);g.mesh.material.color.setHex(0x8c3d30);});if(boss){boss.hp=100;boss.mesh.visible=true;boss.active=false}camera.position.set(0,1.7,0);objective('Find a way into the underground station.');updateHud();localStorage.removeItem('lastRiftSave')}
+function begin(){if(isTouch){beginTouch();return}started=true;paused=false;$('menu').classList.add('hidden');$('pause').style.display='none';$('ending').style.display='none';$('hud').style.display='block';audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();renderer.domElement.requestPointerLock();toast('ALEX CROSS // FIELD COMMS OFFLINE')}
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!isTouch&&started&&!locked&&!paused&&$('ending').style.display!=='block')pauseGame()});
+function pauseGame(){paused=true;if(!isTouch)document.exitPointerLock();$('pause').style.display='block'}
+$('resume').onclick=()=>{paused=false;$('pause').style.display='none';if(!isTouch)renderer.domElement.requestPointerLock()};
+$('save').onclick=save;$('quit').onclick=()=>{save();started=false;paused=false;$('hud').style.display='none';$('pause').style.display='none';$('menu').classList.remove('hidden');document.exitPointerLock()};
+$('restart').onclick=()=>{reset();$('ending').style.display='none';$('menu').classList.remove('hidden');$('hud').style.display='none';started=false};
+function useMedkit(){if(player.meds>0&&player.hp<100){player.meds--;player.hp=Math.min(100,player.hp+45);sound(480,.18);updateHud();toast('MEDKIT USED')}else toast('NO MEDKIT AVAILABLE')}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&started&&!paused)pauseGame();if(e.code==='KeyF'&&started){player.flash=!player.flash;flashlight.visible=player.flash}if(e.code==='Digit1')useMedkit();if(e.code==='KeyE'&&started&&!paused)interact()});
+
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+// Touch controls for iPhone/iPad. Pointer lock is deliberately not used on touch devices.
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if(isTouch){
+  $('mobileControls').style.display='block';
+  $('mobileHint').textContent='Джойстик: движение · Веди пальцем справа: обзор';
+  let joyId=null, lookId=null, joyOrigin={x:0,y:0}, joyVector={x:0,y:0}, lastLook={x:0,y:0};
+  const joy=$('joyBase'), knob=$('joyKnob'), look=$('lookArea');
+  function setJoy(e){
+    const r=joy.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let dx=e.clientX-cx,dy=e.clientY-cy,dist=Math.hypot(dx,dy),max=43;
+    if(dist>max){dx=dx/dist*max;dy=dy/dist*max}
+    joyVector={x:dx/max,y:dy/max};knob.style.transform=`translate(${dx}px,${dy}px)`;
+    keys.KeyW=joyVector.y<-.22;keys.KeyS=joyVector.y>.22;
+    keys.KeyA=joyVector.x<-.22;keys.KeyD=joyVector.x>.22;
+  }
+  joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);setJoy(e)});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();setJoy(e)}});
+  function releaseJoy(e){if(e.pointerId!==joyId)return;joyId=null;joyVector={x:0,y:0};knob.style.transform='translate(0,0)';keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false}
+  joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);
+  look.addEventListener('pointerdown',e=>{e.preventDefault();lookId=e.pointerId;lastLook={x:e.clientX,y:e.clientY};look.setPointerCapture(lookId)});
+  look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;e.preventDefault();let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};player.yaw-=dx*.005;player.pitch-=dy*.005;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch));camera.rotation.set(player.pitch,player.yaw,0)});
+  function releaseLook(e){if(e.pointerId===lookId)lookId=null}
+  look.addEventListener('pointerup',releaseLook);look.addEventListener('pointercancel',releaseLook);
+  const hold=(id,key)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))};
+  hold('sprintBtn','ShiftLeft');
+  $('fireBtn').addEventListener('pointerdown',e=>{e.preventDefault();firePulse()});
+  $('useBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+  $('flashBtn').addEventListener('pointerdown',e=>{e.preventDefault();player.flash=!player.flash;flashlight.visible=player.flash;toast(player.flash?'FLASHLIGHT ON':'FLASHLIGHT OFF')});
+  $('medBtn').addEventListener('pointerdown',e=>{e.preventDefault();useMedkit()});$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!paused)pauseGame();else if(paused){paused=false;$('pause').style.display='none'}});
+  // On touch devices, the game starts from a normal tap and does not request pointer lock.
+  $('start').onclick=()=>{reset();beginTouch()};
+  $('continue').onclick=()=>{if(load())beginTouch();else toast('NO CHECKPOINT FOUND')};
+}
+function beginTouch(){started=true;paused=false;$('menu').classList.add('hidden');$('pause').style.display='none';$('ending').style.display='none';$('hud').style.display='block';audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();toast('ALEX CROSS // FIELD COMMS OFFLINE')}
+
+document.addEventListener('mousemove',e=>{if(!locked||paused)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0022;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch));camera.rotation.set(player.pitch,player.yaw,0)});
+const raycaster=new THREE.Raycaster();
+function forward(){return new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw))}
+function targetObject(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);let candidates=[...pickups.filter(p=>!p.taken).map(p=>p.mesh),...notes.map(n=>n.mesh),...generators.filter(g=>!g.active).map(g=>g.mesh),relay];let hit=raycaster.intersectObjects(candidates,false);return hit.length&&hit[0].distance<3.2?hit[0].object:null}
+function interact(){let obj=targetObject();if(!obj)return;let p=pickups.find(p=>p.mesh===obj);if(p){p.taken=true;p.mesh.visible=false;p.glow.visible=false;if(p.type==='fuse')player.fuses++;if(p.type==='cell')player.cells+=8;if(p.type==='med')player.meds++;if(p.type==='scrap')player.scrap+=3;toast(p.label+' ACQUIRED');sound(620,.09);updateHud();save();return}
+let note=notes.find(n=>n.mesh===obj);if(note){toast(note.text);sound(280,.16);return}
+let gen=generators.find(g=>g.mesh===obj);if(gen){if(player.fuses<1){toast('REQUIRES A RELAY FUSE');return}player.fuses--;gen.active=true;gen.glow.color.setHex(0x4bd8bd);gen.glow.intensity=3;gen.mesh.material.color.setHex(0x4bd8bd);toast('RELAY NODE ONLINE');sound(360,.3);updateHud();if(generators.every(g=>g.active)){stage=2;objective('Enter the laboratory and locate the source of the signal.');gate.visible=false;const gi=colliders.findIndex(c=>Math.abs(c.x)<.01&&Math.abs(c.z-30)<.01&&Math.abs(c.hx-3.5)<.1);if(gi>=0)colliders.splice(gi,1);toast('LOWER GATE UNLOCKED');}save();return}
+if(obj===relay){if(generators.every(g=>g.active)){stage=3;boss.active=true;boss.mesh.visible=true;$('bossbar').style.display='block';objective('Defeat the Warden. Aim for its exposed core.');toast('WARNING: HOSTILE ENTITY DETECTED');sound(65,.7,'sawtooth',.08)}else toast('RELAY OFFLINE: THREE NODES REQUIRED')}
+}
+let weaponFlash=0;
+function firePulse(){if(paused||!started||(!isTouch&&!locked))return;if(player.cells<=0){toast('PULSE CELLS DEPLETED');return}player.cells--;weaponFlash=.12;sound(170,.12,'square',.025);const dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(camera.position,dir);let hits=raycaster.intersectObject(boss.mesh,true);if(boss.active&&boss.mesh.visible&&hits.length&&hits[0].distance<28){boss.hp-=18;boss.mesh.material.emissive.setHex(0x8b3b32);setTimeout(()=>boss.mesh.material.emissive.setHex(0x260c0b),100);$('bossfill').style.width=Math.max(0,boss.hp)+'%';sound(75,.18,'sawtooth',.06);if(boss.hp<=0){boss.mesh.visible=false;boss.active=false;stage=4;$('bossbar').style.display='none';objective('Activate the emergency relay to transmit the final message.');toast('WARDEN NEUTRALIZED');}}updateHud()}
+document.addEventListener('mousedown',e=>{if(e.button===0)firePulse()});
+const bossMat=new THREE.MeshStandardMaterial({color:0x29201f,roughness:.85,emissive:0x260c0b});
+const bossMesh=new THREE.Group();const torso=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,1),bossMat);torso.scale.set(.9,1.25,.65);torso.position.y=2;bossMesh.add(torso);const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),mat(0x3d302c));head.position.set(0,3.35,0);bossMesh.add(head);for(let s of [-1,1]){let limb=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,2,6),bossMat);limb.position.set(s*1.1,1.8,0);limb.rotation.z=s*.28;bossMesh.add(limb);let claw=new THREE.Mesh(new THREE.ConeGeometry(.22,.8,5),rust);claw.position.set(s*1.25,.7,-.1);bossMesh.add(claw)}let core=new THREE.Mesh(new THREE.OctahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color:0xd35b43,emissive:0x9c281b,emissiveIntensity:1.4}));core.position.set(0,2.3,-.62);bossMesh.add(core);bossMesh.position.set(0,0,53);bossMesh.visible=false;scene.add(bossMesh);
+const boss={mesh:bossMesh,hp:100,active:false};const bossCore=core;
+// Enemy stalker in city
+const stalkerMat=mat(0x1b2525);const stalker=new THREE.Group();let stBody=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.3,3,6),stalkerMat);stBody.position.y=1.25;stalker.add(stBody);let stHead=new THREE.Mesh(new THREE.SphereGeometry(.4,7,6),mat(0x3a3430));stHead.position.y=2.2;stalker.add(stHead);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.08,6,5),new THREE.MeshBasicMaterial({color:0xc05b43}));eye.position.set(s*.18,2.25,-.34);stalker.add(eye)}stalker.position.set(12,0,-2);scene.add(stalker);
+let stalkerHP=3,stalkerAlive=true,stalkerCooldown=0;
+function hitPlayer(d){player.hp=Math.max(0,player.hp-d);$('damage').style.opacity=.7;setTimeout(()=>$('damage').style.opacity=0,130);sound(55,.2,'sawtooth',.06);updateHud();if(player.hp<=0){toast('SIGNAL LOST // RELOADING CHECKPOINT');setTimeout(()=>{if(!load())reset();player.hp=75;camera.position.set(player.x,1.7,player.z);updateHud();toast('CHECKPOINT RESTORED')},900)}}
+function update(dt){if(!started||paused)return;let moving=0;let f=forward(),right=new THREE.Vector3(-f.z,0,f.x);if(keys.KeyW)moving+=1;if(keys.KeyS)moving-=1;let strafe=0;if(keys.KeyD)strafe+=1;if(keys.KeyA)strafe-=1;let sprint=(keys.ShiftLeft||keys.ShiftRight)&&player.stamina>1&&(moving||strafe);let speed=sprint?7.6:4.4;if(sprint)player.stamina=Math.max(0,player.stamina-26*dt);else player.stamina=Math.min(100,player.stamina+18*dt);let v=f.multiplyScalar(moving).add(right.multiplyScalar(strafe));if(v.lengthSq())v.normalize().multiplyScalar(speed*dt);
+let nx=player.x+v.x,nz=player.z+v.z;function blocked(x,z){return colliders.some(c=>Math.abs(x-c.x)<c.hx+.38&&Math.abs(z-c.z)<c.hz+.38&&c.top>1.1)}if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;
+camera.position.set(player.x,1.7,player.z);camera.rotation.set(player.pitch,player.yaw,0);
+for(let p of pickups)if(!p.taken){p.mesh.rotation.y+=dt*1.1;p.mesh.position.y=1+Math.sin(performance.now()*.002+p.mesh.position.x)*.12}
+let dist=Math.hypot(stalker.position.x-player.x,stalker.position.z-player.z);if(stalkerAlive&&dist<17){let dx=player.x-stalker.position.x,dz=player.z-stalker.position.z;stalker.position.x+=dx/dist*dt*1.5;stalker.position.z+=dz/dist*dt*1.5;stalker.lookAt(player.x,1,player.z);if(dist<1.5&&stalkerCooldown<=0){hitPlayer(9);stalkerCooldown=1.3}}stalkerCooldown-=dt;
+if(boss.active&&boss.mesh.visible){let d=Math.hypot(player.x-boss.mesh.position.x,player.z-boss.mesh.position.z);boss.mesh.lookAt(player.x,0,player.z);if(d>4){boss.mesh.position.x+=(player.x-boss.mesh.position.x)/d*dt*1.8;boss.mesh.position.z+=(player.z-boss.mesh.position.z)/d*dt*1.8}if(d<3.1&&damageCooldown<=0){hitPlayer(16);damageCooldown=1.1}damageCooldown-=dt;boss.mesh.position.y=Math.sin(performance.now()*.004)*.08}
+let obj=targetObject();let prompt='';if(obj){let p=pickups.find(p=>p.mesh===obj);let n=notes.find(n=>n.mesh===obj);let g=generators.find(g=>g.glow===obj);prompt=p?'[E] PICK UP '+p.label:n?'[E] READ FIELD NOTE':g?'[E] INSTALL RELAY FUSE':obj===relay?'[E] ACTIVATE EMERGENCY RELAY':''}$('prompt').textContent=prompt;
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0}
+if(stage===0&&player.z>10){stage=1;objective('Search the plaza for three relay fuses and activate the underground nodes.');toast('EMERGENCY ACCESS FOUND')}
+if(stage===3&&boss.active){$('bossbar').style.display='block'}
+if(stage===4&&Math.hypot(player.x,player.z-55)<3){objective('Press E at the emergency relay to finish the chapter.');}
+
+}
+let prev=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+// Audio ambience: restrained, synthesized wind pulse
+let ambienceTimer=0;
+</script>
+</body>
+</html>
